@@ -485,7 +485,8 @@ public final class Match {
 
     /**
      * 밀린 상자를 받을 수 있는 칸인지 (클라이언트 BoxPusher.canReceive와 GameWorld.BOX_BLOCKERS).
-     * 맵 안의 바닥 타일이어야 하고(블럭·덤불·집 등이 없음), 물풍선({@link #holds}: 던진 물풍선이 내려앉을 칸, 미끄러지는 물풍선이
+     * 맵 안의 빈 바닥이나 덤불이어야 하고({@link GameMap#canTakeBlock}: 블럭·집 등이 없음. 덤불이면 상자가
+     * 덤불 속으로 들어간다), 물풍선({@link #holds}: 던진 물풍선이 내려앉을 칸, 미끄러지는 물풍선이
      * 막 들어가려는 칸 포함)·아이템·물줄기와 몸이 조금이라도 걸친 사람이 없어야 한다.
      * 쓰러지는 연출 중인 사람도 막는다. 물줄기가 남은 칸에 들어간 상자는 바로 부서질 수 있는데,
      * 거기서 나온 아이템이 그 물줄기에 바로 사라지므로 밀지 않는다.
@@ -493,7 +494,7 @@ public final class Match {
      * 내려앉을 칸 가운데로 옮기므로({@link MatchPlayer#jumpTo}) 아래 몸 검사가 그 칸을 막는다.
      */
     private boolean canReceiveBox(Cell cell, long now) {
-        if (!map.isInside(cell.col(), cell.row()) || !map.tileAt(cell.col(), cell.row()).isGround()
+        if (!map.canTakeBlock(cell.col(), cell.row())
                 || holds(cell) || itemAt(cell) != null || flameAt(cell, now) != null) {
             return false;
         }
@@ -1029,7 +1030,8 @@ public final class Match {
             if (map.hitBlock(cell.col(), cell.row())) {
                 Tile after = map.tileAt(cell.col(), cell.row());
                 tiles.add(new ChangedTile(cell.col(), cell.row(), String.valueOf(after.symbol())));
-                if (after.isGround()) {
+                // 다 부서져 바닥이 드러났거나, 덤불 속 상자가 다 부서져 덤불이 남았다 (아이템은 덤불 속에 숨는다)
+                if (after.isGround() || after == Tile.BUSH) {
                     dropFromBrokenBlock(cell).ifPresent(dropped::add);
                 }
             }

@@ -5,8 +5,11 @@ package hansung.arcade.core.net;
  */
 public final class Protocol {
 
-    /** 메시지 모양(공통 규칙, 필드 이름)이 바뀔 때만 1씩 올린다. 연결 직후 HELLO로 알린다 */
-    public static final int VERSION = 1;
+    /**
+     * 메시지 모양(공통 규칙, 필드 이름)이 바뀔 때만 1씩 올린다. 연결 직후 HELLO로 알린다.
+     * 2: 상자를 덤불 칸으로도 민다(BOX_MOVED가 덤불 칸으로 간다). 1인 클라이언트는 그 상자를 옮기지 못해 맵이 어긋난다
+     */
+    public static final int VERSION = 2;
 
     /** 한 줄 최대 길이 (UTF-8 바이트, \n 제외). 넘으면 MESSAGE_TOO_LONG을 보내고 끊는다 */
     public static final int MAX_LINE_BYTES = 32 * 1024;
