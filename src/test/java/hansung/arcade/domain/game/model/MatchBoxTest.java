@@ -251,12 +251,10 @@ class MatchBoxTest {
     }
 
     @Test
-    void 밀려_갈_칸이_블럭_덤불_다른_상자이거나_맵_밖이면_밀지_않는다() {
+    void 밀려_갈_칸이_블럭_다른_상자이거나_맵_밖이면_밀지_않는다() {
         Match match = playing();
         stopAt(match, RED_1, 2, 3, Facing.RIGHT, PLAY);
         assertEquals(List.of(), push(match, RED_1, 3, 3, Facing.RIGHT, PLAY));
-        stopAt(match, RED_1, 5, 3, Facing.RIGHT, PLAY);
-        assertEquals(List.of(), push(match, RED_1, 6, 3, Facing.RIGHT, PLAY));
         stopAt(match, RED_1, 2, 5, Facing.RIGHT, PLAY);
         assertEquals(List.of(), push(match, RED_1, 3, 5, Facing.RIGHT, PLAY));
         stopAt(match, RED_1, 1, 3, Facing.LEFT, PLAY);
@@ -266,6 +264,30 @@ class MatchBoxTest {
                         Tile.PUSH_BOX),
                 List.of(map.tileAt(3, 3), map.tileAt(4, 3), map.tileAt(6, 3), map.tileAt(7, 3), map.tileAt(3, 5),
                         map.tileAt(4, 5), map.tileAt(0, 3)));
+    }
+
+    @Test
+    void 덤불로_밀면_상자가_덤불_속으로_들어간다() {
+        Match match = playing();
+        stopAt(match, RED_1, 5, 3, Facing.RIGHT, PLAY);
+
+        assertEquals(1, push(match, RED_1, 6, 3, Facing.RIGHT, PLAY).size());
+
+        assertEquals(Tile.FLOOR, map.tileAt(6, 3));
+        assertEquals(Tile.PUSH_BOX, map.tileAt(7, 3));
+        assertTrue(map.hasBush(7, 3), "상자 위를 덤불이 덮는다");
+        assertTrue(map.isSolid(7, 3), "덤불 속 상자는 지나갈 수 없다");
+    }
+
+    @Test
+    void 덤불에_사람이_있으면_상자를_밀어_넣지_않는다() {
+        Match match = playing();
+        stopAt(match, BLUE_2, 7, 3, Facing.LEFT, PLAY);
+        stopAt(match, RED_1, 5, 3, Facing.RIGHT, PLAY);
+
+        assertEquals(List.of(), push(match, RED_1, 6, 3, Facing.RIGHT, PLAY));
+        assertEquals(Tile.PUSH_BOX, map.tileAt(6, 3));
+        assertEquals(Tile.BUSH, map.tileAt(7, 3));
     }
 
     @Test

@@ -7,6 +7,7 @@ import java.util.List;
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -54,6 +55,37 @@ class GameMapTest {
         assertEquals(Tile.PUSH_BOX, map.tileAt(2, 0));
         assertEquals(Tile.BLOCK, map.tileAt(3, 0));
         assertEquals(Optional.of(ItemType.ULTRA), map.fixedDrop(2, 0));
+    }
+
+    @Test
+    void 상자를_덤불로_옮기면_덤불이_상자를_덮고_밀려_나가면_덤불이_다시_드러난다() {
+        GameMap bushes = MapLoader.parse("test/bush", List.of("[floor]", "....", "[block]", ".PT.", "[spawn]", "1..."));
+
+        assertTrue(bushes.canTakeBlock(2, 0));
+        bushes.moveBlock(1, 0, 2, 0);
+        assertEquals(Tile.PUSH_BOX, bushes.tileAt(2, 0));
+        assertTrue(bushes.hasBush(2, 0));
+        assertFalse(bushes.hasBush(1, 0));
+
+        bushes.moveBlock(2, 0, 3, 0);
+        assertEquals(Tile.BUSH, bushes.tileAt(2, 0));
+        assertEquals(Tile.PUSH_BOX, bushes.tileAt(3, 0));
+        assertFalse(bushes.hasBush(3, 0));
+    }
+
+    @Test
+    void 덤불_속_상자가_다_부서지면_덤불이_남고_보강된_상자는_맞아도_덤불_속에_있다() {
+        GameMap bushes = MapLoader.parse("test/bush", List.of("[floor]", ".....", "[block]", ".PTcT", "[spawn]", "1...."));
+        bushes.moveBlock(1, 0, 2, 0);
+        bushes.moveBlock(3, 0, 4, 0);
+
+        assertTrue(bushes.hitBlock(2, 0));
+        assertEquals(Tile.BUSH, bushes.tileAt(2, 0));
+        assertFalse(bushes.isSolid(2, 0));
+
+        assertTrue(bushes.hitBlock(4, 0));
+        assertEquals(Tile.HARD_BLOCK_2, bushes.tileAt(4, 0));
+        assertTrue(bushes.hasBush(4, 0));
     }
 
     @Test
