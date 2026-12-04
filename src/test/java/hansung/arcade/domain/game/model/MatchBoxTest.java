@@ -251,12 +251,10 @@ class MatchBoxTest {
     }
 
     @Test
-    void 밀려_갈_칸이_블럭_덤불_다른_상자이거나_맵_밖이면_밀지_않는다() {
+    void 밀려_갈_칸이_블럭_다른_상자이거나_맵_밖이면_밀지_않는다() {
         Match match = playing();
         stopAt(match, RED_1, 2, 3, Facing.RIGHT, PLAY);
         assertEquals(List.of(), push(match, RED_1, 3, 3, Facing.RIGHT, PLAY));
-        stopAt(match, RED_1, 5, 3, Facing.RIGHT, PLAY);
-        assertEquals(List.of(), push(match, RED_1, 6, 3, Facing.RIGHT, PLAY));
         stopAt(match, RED_1, 2, 5, Facing.RIGHT, PLAY);
         assertEquals(List.of(), push(match, RED_1, 3, 5, Facing.RIGHT, PLAY));
         stopAt(match, RED_1, 1, 3, Facing.LEFT, PLAY);
@@ -266,6 +264,62 @@ class MatchBoxTest {
                         Tile.PUSH_BOX),
                 List.of(map.tileAt(3, 3), map.tileAt(4, 3), map.tileAt(6, 3), map.tileAt(7, 3), map.tileAt(3, 5),
                         map.tileAt(4, 5), map.tileAt(0, 3)));
+    }
+
+    @Test
+    void 덤불로_밀면_상자가_덤불_속으로_들어간다() {
+        Match match = playing();
+        stopAt(match, RED_1, 5, 3, Facing.RIGHT, PLAY);
+
+        assertEquals(1, push(match, RED_1, 6, 3, Facing.RIGHT, PLAY).size());
+
+        assertEquals(Tile.FLOOR, map.tileAt(6, 3));
+        assertEquals(Tile.PUSH_BOX, map.tileAt(7, 3));
+        assertTrue(map.hasBush(7, 3), "상자 위를 덤불이 덮는다");
+        assertTrue(map.isSolid(7, 3), "덤불 속 상자는 지나갈 수 없다");
+    }
+
+    @Test
+    void 덤불_속_상자가_부서지면_그_칸을_덤불로_알리고_고정_드롭이_덤불_속에_나온다() {
+        // (1,0) 상자(고정 드롭 울트라) 오른쪽 (2,0) 덤불. 1P (0,1), 2P (3,1)
+        GameMap bushes = MapLoader.parse("test/bush-drop", List.of(
+                "[floor]", "....", "....",
+                "[block]", ".PT.", "....",
+                "[spawn]", "....", "1..2",
+                "[item]", ".u..", "...."));
+        Mascot sangzzi = Mascot.of("sangzzi");
+        Match match = new Match(1, bushes, List.of(
+                new MatchPlayer(RED_1, CONN_RED, "빨강하나", sangzzi, Team.RED, 1, bushes.spawns().get(0)),
+                new MatchPlayer(BLUE_2, CONN_BLUE, "파랑", sangzzi, Team.BLUE, 2, bushes.spawns().get(1))),
+                NO_RANDOM);
+        match.start(0);
+        match.loaded(CONN_RED, 0);
+        match.loaded(CONN_BLUE, 0);
+        match.tick(PLAY);
+        stopAt(match, RED_1, 0, 0, Facing.RIGHT, PLAY);
+        assertEquals(1, push(match, RED_1, 1, 0, Facing.RIGHT, PLAY).size());
+        assertEquals(Tile.PUSH_BOX, bushes.tileAt(2, 0));
+        assertTrue(bushes.hasBush(2, 0));
+
+        // (0,0)에 물풍선을 놓고 (1,1)로 비켜선다. 오른쪽 물줄기는 비워진 (1,0)을 지나 덤불 속 (2,0) 상자에서 멈춘다
+        assertEquals(1, match.placeBalloon(CONN_RED, RED_1, 0, 0, PLAY).size());
+        stopAt(match, RED_1, 1, 1, Facing.DOWN, PLAY);
+        BalloonExploded exploded = exploded(match.tick(PLAY + Match.FUSE_MS));
+
+        assertEquals(List.of(new ChangedTile(2, 0, "T")), exploded.tiles());
+        assertEquals(List.of(new DroppedItem(1, 2, 0, "ultra")), exploded.items());
+        assertEquals(Tile.BUSH, bushes.tileAt(2, 0));
+    }
+
+    @Test
+    void 덤불에_사람이_있으면_상자를_밀어_넣지_않는다() {
+        Match match = playing();
+        stopAt(match, BLUE_2, 7, 3, Facing.LEFT, PLAY);
+        stopAt(match, RED_1, 5, 3, Facing.RIGHT, PLAY);
+
+        assertEquals(List.of(), push(match, RED_1, 6, 3, Facing.RIGHT, PLAY));
+        assertEquals(Tile.PUSH_BOX, map.tileAt(6, 3));
+        assertEquals(Tile.BUSH, map.tileAt(7, 3));
     }
 
     @Test
