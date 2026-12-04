@@ -127,7 +127,8 @@ public final class GameMap {
         clearBlock(col, row);
         bushOverBlock[toRow][toCol] = blocks[toRow][toCol] == Tile.BUSH;
         blocks[toRow][toCol] = block;
-        // 도착 칸은 블럭이 없는 칸이라 고정 드롭이 남아 있을 수 없다. 남아 있더라도 나올 블럭이 없으므로 상자 것으로 덮어쓴다
+        // 도착 칸은 블럭이 없는 칸이나 덤불이라 고정 드롭이 남아 있을 수 없다(MapLoader가 덤불 칸의 고정 드롭을 막는다).
+        // 남아 있더라도 나올 블럭이 없으므로 상자 것으로 덮어쓴다
         fixedDrops[toRow][toCol] = fixedDrops[row][col];
         fixedDrops[row][col] = null;
     }
